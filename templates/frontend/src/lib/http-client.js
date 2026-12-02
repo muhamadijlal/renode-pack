@@ -1,13 +1,12 @@
 /**
- * SATU instance axios untuk semua request ke backend.
+ * ONE axios instance for every request to the backend.
  *
- * Yang otomatis dilakukan di sini (jadi tidak perlu ditulis ulang di tiap halaman):
- *   1. Menempelkan "Authorization: Bearer <accessToken>" ke setiap request
- *   2. Kalau dapat 401 (token kedaluwarsa) -> panggil /auth/refresh sekali,
- *      lalu ulangi request yang tadi gagal
- *   3. Mengubah error axios jadi pesan yang mudah dibaca (lihat getErrorMessage)
+ * Done automatically here (so pages don't repeat it):
+ *   1. Attach "Authorization: Bearer <accessToken>" to every request
+ *   2. On 401 (expired token) -> call /auth/refresh once, then retry the failed request
+ *   3. Turn axios errors into readable messages (see getErrorMessage)
  *
- * Cara pakai: lihat src/services/*.service.js
+ * Usage: see src/services/*.service.js
  */
 import axios from 'axios';
 import { env } from '../config/env';
@@ -15,8 +14,8 @@ import { env } from '../config/env';
 const UNAUTHORIZED_STATUS = 401;
 const REFRESH_URL = '/auth/refresh';
 
-// Access token disimpan di memori (variabel), BUKAN localStorage, supaya lebih aman dari XSS.
-// Kalau halaman di-refresh, token diambil ulang lewat /auth/refresh (cookie httpOnly).
+// The access token lives in memory (a variable), NOT localStorage, to be safer against XSS.
+// After a page reload it is fetched again through /auth/refresh (httpOnly cookie).
 let accessToken = null;
 let onSessionExpired = () => {};
 
@@ -30,7 +29,7 @@ export function setSessionExpiredHandler(handler) {
 
 export const httpClient = axios.create({
   baseURL: env.apiBaseUrl,
-  withCredentials: true, // wajib, supaya cookie refresh token ikut terkirim
+  withCredentials: true, // required so the refresh token cookie is sent
   headers: { 'Content-Type': 'application/json' },
 });
 
@@ -41,8 +40,8 @@ httpClient.interceptors.request.use((config) => {
   return config;
 });
 
-// Kalau beberapa request butuh refresh bersamaan, refresh cukup dipanggil SEKALI.
-// Penting karena refresh token hanya bisa dipakai satu kali (token rotation).
+// When several requests need a refresh at the same time, refresh only ONCE.
+// Important because a refresh token can only be used once (token rotation).
 let refreshPromise = null;
 
 /**
@@ -86,8 +85,8 @@ httpClient.interceptors.response.use(
 );
 
 /**
- * Rapikan error jadi { message, fieldErrors } supaya mudah ditampilkan di form.
- * Aman dipanggil berkali-kali: error yang sudah rapi dikembalikan apa adanya.
+ * Normalize any error into { message, fieldErrors } so forms can show it easily.
+ * Safe to call more than once: an already-normalized error is returned as is.
  */
 export function parseApiError(error) {
   if (error?.isParsedApiError) return error;
@@ -99,18 +98,18 @@ export function parseApiError(error) {
 }
 
 /**
- * Ubah error dari axios jadi teks yang bisa langsung ditampilkan ke user.
+ * Turn an axios error into text that can be shown to the user.
  */
 export function getErrorMessage(error) {
   if (error.response?.data?.message) return error.response.data.message;
-  if (error.request) return 'Tidak bisa terhubung ke server. Pastikan backend sudah jalan.';
-  return error.message || 'Terjadi kesalahan';
+  if (error.request) return 'Cannot reach the server. Make sure the backend is running.';
+  return error.message || 'Something went wrong';
 }
 
 /**
- * Ambil error per field dari response 422, jadi object { email: 'pesan', ... }
+ * Field errors from a 422 response, as an object: { email: 'message', ... }
  */
 export function getFieldErrors(error) {
-  const fieldErrors = error.response?.data?.errors ?? [];
+  const fieldErrors = Array.isArray(error.response?.data?.errors) ? error.response.data.errors : [];
   return Object.fromEntries(fieldErrors.map(({ field, message }) => [field, message]));
 }

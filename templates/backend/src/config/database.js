@@ -1,13 +1,13 @@
 /**
- * Koneksi database (Knex = query builder).
+ * Database connection (Knex query builder).
  *
- * Cara pakai di repository:
+ * Usage in a repository:
  *   import { db } from '../config/database.js';
  *   const user = await db('users').where({ email }).first();
  *
- * Mirip DB::table('users')->where('email', $email)->first() di Laravel.
+ * Similar to DB::table('users')->where('email', $email)->first() in Laravel.
  */
 import knex from 'knex';
-import knexConfig from '../../knexfile.js';
+import { knexConfig } from './knexfile.js';
 
 export const db = knex(knexConfig);

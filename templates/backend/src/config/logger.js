@@ -1,17 +1,17 @@
 /**
- * Logger aplikasi (winston).
+ * Application logger (winston).
  *
- * File log disimpan di storage/logs/ dan otomatis dirotasi 1 file per hari:
- *   storage/logs/app-2026-12-02.log    -> semua log (info, warn, error, ...)
- *   storage/logs/error-2026-12-02.log  -> khusus error, biar cepat dicari
- * File yang lebih tua dari LOG_RETENTION_DAYS otomatis dihapus.
+ * Log files are stored in storage/logs/ and rotated daily (one file per day):
+ *   storage/logs/app-2026-12-02.log    -> all logs (info, warn, error, ...)
+ *   storage/logs/error-2026-12-02.log  -> errors only, easier to search
+ * Files older than LOG_RETENTION_DAYS are deleted automatically.
  *
- * Cara pakai:
+ * Usage:
  *   import { logger } from '../config/logger.js';
- *   logger.info('User login', { userId: 1 });
- *   logger.error('Gagal kirim email', { error });
+ *   logger.info('User logged in', { userId: 1 });
+ *   logger.error('Failed to send email', { error });
  *
- * JANGAN log password, token, atau data pribadi.
+ * NEVER log passwords, tokens or personal data.
  */
 import path from 'node:path';
 import winston from 'winston';
@@ -51,7 +51,7 @@ const transports = [
   buildDailyFileTransport({ filename: 'error', level: 'error' }),
 ];
 
-// Di development, log juga tampil di terminal biar enak debugging
+// Outside production, logs are also printed to the terminal for easier debugging
 if (!env.isProduction) {
   transports.push(new winston.transports.Console({ format: consoleFormat }));
 }
@@ -61,5 +61,5 @@ export const logger = winston.createLogger({
   format: fileFormat,
   defaultMeta: { app: env.APP_NAME },
   transports,
-  silent: env.NODE_ENV === 'test',
+  silent: env.isTest,
 });

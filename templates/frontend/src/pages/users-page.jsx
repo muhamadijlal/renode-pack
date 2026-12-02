@@ -1,11 +1,12 @@
 /**
- * Contoh halaman khusus admin: ambil data dari API yang dilindungi RBAC.
+ * Example page that needs the "users.read" permission:
+ * loads data from an API protected by Permission Based Access Control.
  */
 import { useEffect, useState } from 'react';
 import { getErrorMessage } from '../lib/http-client';
 import { getUsers } from '../services/user.service';
 
-export function AdminUsersPage() {
+export function UsersPage() {
   const [users, setUsers] = useState([]);
   const [errorMessage, setErrorMessage] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -17,7 +18,7 @@ export function AdminUsersPage() {
       .finally(() => setIsLoading(false));
   }, []);
 
-  if (isLoading) return <p className="text-gray-500">Memuat data...</p>;
+  if (isLoading) return <p className="text-gray-500">Loading data...</p>;
   if (errorMessage) return <p className="text-red-600">{errorMessage}</p>;
 
   return (
@@ -26,7 +27,7 @@ export function AdminUsersPage() {
         <thead className="bg-gray-50 text-gray-600">
           <tr>
             <th className="px-4 py-2">ID</th>
-            <th className="px-4 py-2">Nama</th>
+            <th className="px-4 py-2">Name</th>
             <th className="px-4 py-2">Email</th>
             <th className="px-4 py-2">Role</th>
           </tr>

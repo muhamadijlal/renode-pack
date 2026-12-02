@@ -1,19 +1,19 @@
 {
   "name": "backend",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Starter template backend: Express + Knex + JWT",
   "main": "src/server.js",
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
     "test": "vitest run",
-    "migrate": "knex migrate:latest",
-    "migrate:rollback": "knex migrate:rollback",
-    "migrate:rollback:all": "knex migrate:rollback --all",
-    "migrate:make": "knex migrate:make",
-    "migrate:status": "knex migrate:status",
-    "seed": "knex seed:run",
-    "seed:make": "knex seed:make"
+    "migrate": "node database/cli.js migrate",
+    "migrate:rollback": "node database/cli.js rollback",
+    "migrate:rollback:all": "node database/cli.js rollback --all",
+    "migrate:make": "node database/cli.js make",
+    "migrate:status": "node database/cli.js status",
+    "seed": "node database/cli.js seed",
+    "seed:make": "node database/cli.js seed:make"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

@@ -1,5 +1,5 @@
 /**
- * Logika bisnis untuk data user (contoh endpoint khusus admin).
+ * Business logic for users (example endpoint protected by a permission).
  */
 import * as userRepository from '../repositories/user.repository.js';
 

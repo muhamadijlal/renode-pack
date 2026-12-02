@@ -10,24 +10,24 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { isLoading, errorMessage, fieldErrors, submit } = useFormSubmit(
-    // unwrap() = kalau login gagal, lempar error-nya supaya bisa ditangkap form
+    // unwrap() = when login fails, throw the error so the form can show it
     (credentials) => dispatch(login(credentials)).unwrap(),
   );
 
-  // Setelah login, kembali ke halaman yang tadi mau dibuka
+  // After login, go back to the page the user wanted to open
   const redirectPath = location.state?.from?.pathname || '/';
 
   return (
-    <AuthCard title="Login" errorMessage={errorMessage}>
+    <AuthCard title="Log in" errorMessage={errorMessage}>
       <form className="space-y-4" onSubmit={(event) => submit(event, () => navigate(redirectPath, { replace: true }))}>
         <FormInput label="Email" name="email" type="email" required error={fieldErrors.email} />
         <FormInput label="Password" name="password" type="password" required error={fieldErrors.password} />
-        <SubmitButton isLoading={isLoading}>Login</SubmitButton>
+        <SubmitButton isLoading={isLoading}>Log in</SubmitButton>
       </form>
       <p className="text-center text-sm text-gray-600">
-        Belum punya akun?{' '}
+        No account yet?{' '}
         <Link to="/register" className="text-blue-600 hover:underline">
-          Daftar
+          Register
         </Link>
       </p>
     </AuthCard>

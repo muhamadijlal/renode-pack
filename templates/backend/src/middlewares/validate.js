@@ -1,12 +1,12 @@
 /**
- * Middleware validasi input pakai zod.
+ * Input validation middleware (zod).
  *
- * Cara pakai di routes:
+ * Usage in routes:
  *   router.post('/register', validate({ body: registerSchema }), authController.register);
- *   router.get('/:id', validate({ params: userIdSchema }), userController.getUser);
+ *   router.get('/:id', validate({ params: idParamSchema }), userController.getUser);
  *
- * Kalau valid  -> data bersih tersedia di req.validated.body / .params / .query
- * Kalau tidak  -> otomatis response 422 berisi daftar field yang salah
+ * Valid   -> clean data is available in req.validated.body / .params / .query
+ * Invalid -> automatic 422 response listing every invalid field
  */
 import { ValidationError } from '../errors/app-error.js';
 

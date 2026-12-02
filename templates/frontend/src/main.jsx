@@ -7,7 +7,7 @@ import { store } from './store';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    {/* Provider membuat store Redux bisa diakses semua komponen */}
+    {/* Provider makes the Redux store available to every component */}
     <Provider store={store}>
       <AppRouter />
     </Provider>

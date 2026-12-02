@@ -1,10 +1,10 @@
 /**
- * Semua urusan token ada di sini.
+ * Everything about tokens lives here.
  *
- * - Access token  : JWT, umur pendek (15 menit), dikirim di header
+ * - Access token  : JWT, short-lived (15 minutes), sent in the header
  *                   "Authorization: Bearer <token>"
- * - Refresh token : string acak, umur panjang (7 hari), disimpan di
- *                   httpOnly cookie. Di database hanya disimpan HASH-nya.
+ * - Refresh token : random string, long-lived (7 days), stored in an
+ *                   httpOnly cookie. Only its HASH is stored in the database.
  */
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
@@ -14,21 +14,24 @@ import { UnauthorizedError } from '../errors/app-error.js';
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 const REFRESH_TOKEN_BYTES = 48;
 
+/**
+ * Permissions are NOT stored in the token: they are read from the database
+ * on every protected request, so permission changes apply immediately.
+ */
 export function createAccessToken(user) {
-  const payload = { sub: user.id, role: user.role };
-  return jwt.sign(payload, env.JWT_ACCESS_SECRET, { expiresIn: env.JWT_ACCESS_EXPIRES_IN });
+  return jwt.sign({ sub: user.id }, env.JWT_ACCESS_SECRET, { expiresIn: env.JWT_ACCESS_EXPIRES_IN });
 }
 
 /**
- * @returns {{ sub: number, role: string }} isi token
- * @throws {UnauthorizedError} kalau token salah / kedaluwarsa
+ * @returns {{ sub: number }} token payload
+ * @throws {UnauthorizedError} when the token is invalid or expired
  */
 export function verifyAccessToken(token) {
   try {
     return jwt.verify(token, env.JWT_ACCESS_SECRET);
   } catch (error) {
     const isExpired = error.name === 'TokenExpiredError';
-    throw new UnauthorizedError(isExpired ? 'Token sudah kedaluwarsa' : 'Token tidak valid');
+    throw new UnauthorizedError(isExpired ? 'Token has expired' : 'Invalid token');
   }
 }
 

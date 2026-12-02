@@ -1,6 +1,6 @@
 /**
- * Daftar SEMUA router. Module baru cukup didaftarkan di sini.
- * Semua otomatis berawalan /api (diatur di app.js).
+ * Registers ALL routers. A new module only needs to be added here.
+ * Every path is automatically prefixed with /api (see app.js).
  */
 import { Router } from 'express';
 import { authRouter } from './auth.routes.js';

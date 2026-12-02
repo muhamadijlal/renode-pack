@@ -1,8 +1,8 @@
 /**
- * Rate limiter: membatasi jumlah request per IP dalam jangka waktu tertentu.
- *   - globalRateLimiter : untuk semua endpoint /api
- *   - authRateLimiter   : lebih ketat, untuk login/register (cegah brute force)
- * Angkanya diatur di .env (RATE_LIMIT_*).
+ * Rate limiters: limit how many requests one IP can make in a time window.
+ *   - globalRateLimiter : for every /api endpoint
+ *   - authRateLimiter   : stricter, for login/register (prevents brute force)
+ * The numbers come from RATE_LIMIT_* in .env.
  */
 import { rateLimit } from 'express-rate-limit';
 import { env } from './env.js';
@@ -16,18 +16,18 @@ function buildRateLimiter({ maxRequests, message }) {
     limit: maxRequests,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
-    skip: () => env.NODE_ENV === 'test',
-    // Lempar ke error handler supaya format response tetap seragam
+    skip: () => env.isTest,
+    // Pass to the error handler so the response format stays consistent
     handler: (req, res, next) => next(new TooManyRequestsError(message)),
   });
 }
 
 export const globalRateLimiter = buildRateLimiter({
   maxRequests: env.RATE_LIMIT_MAX_REQUESTS,
-  message: 'Terlalu banyak request, coba lagi nanti',
+  message: 'Too many requests, please try again later',
 });
 
 export const authRateLimiter = buildRateLimiter({
   maxRequests: env.AUTH_RATE_LIMIT_MAX_REQUESTS,
-  message: 'Terlalu banyak percobaan login/register, coba lagi nanti',
+  message: 'Too many login/register attempts, please try again later',
 });

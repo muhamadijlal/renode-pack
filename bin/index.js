@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
- * CLI untuk membuat project baru dari template.
+ * CLI that creates a new project from the templates.
  *
- *   npx renode-pack my-app              -> ditanya mau pilih apa
- *   npx renode-pack my-app --backend    -> hanya backend
- *   npx renode-pack my-app --frontend   -> hanya frontend
+ *   npx renode-pack my-app              -> asks what to create
+ *   npx renode-pack my-app --backend    -> backend only
+ *   npx renode-pack my-app --frontend   -> frontend only
  *   npx renode-pack my-app --both       -> backend + frontend
- *   tambahkan --install untuk langsung npm install
+ *   add --install to run npm install right away
+ *   npx renode-pack --version           -> show the version
  */
 import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -16,7 +17,9 @@ import { stdin, stdout } from 'node:process';
 import readline from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 
-const TEMPLATES_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../templates');
+const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const TEMPLATES_DIR = path.join(PACKAGE_ROOT, 'templates');
+const { version: CLI_VERSION } = JSON.parse(fs.readFileSync(path.join(PACKAGE_ROOT, 'package.json'), 'utf8'));
 
 const PARTS = Object.freeze({
   BACKEND: 'backend',
@@ -29,6 +32,7 @@ const CHOICES = {
   3: [PARTS.FRONTEND],
 };
 
+const JWT_SECRET_PLACEHOLDER = 'change-me-to-a-long-random-string';
 const JWT_SECRET_BYTES = 48;
 
 function parseArgs(argv) {
@@ -40,11 +44,16 @@ function parseArgs(argv) {
   else if (flags.has('--backend')) parts = [PARTS.BACKEND];
   else if (flags.has('--frontend')) parts = [PARTS.FRONTEND];
 
-  return { projectName, parts, shouldInstall: flags.has('--install') ? true : null };
+  return {
+    projectName,
+    parts,
+    shouldInstall: flags.has('--install') ? true : null,
+    isVersionRequest: flags.has('--version') || argv.includes('-v'),
+  };
 }
 
 async function askMissingAnswers({ projectName, parts, shouldInstall }) {
-  // Bukan terminal interaktif (misal CI / script) -> pakai nilai default, jangan bertanya
+  // Not an interactive terminal (CI / scripts) -> use defaults instead of asking
   if (!stdin.isTTY) {
     return {
       projectName: projectName || 'my-app',
@@ -56,18 +65,18 @@ async function askMissingAnswers({ projectName, parts, shouldInstall }) {
   const prompt = readline.createInterface({ input: stdin, output: stdout });
 
   try {
-    const name = projectName || (await prompt.question('Nama project: ')).trim() || 'my-app';
+    const name = projectName || (await prompt.question('Project name: ')).trim() || 'my-app';
 
     let selectedParts = parts;
     if (!selectedParts) {
-      console.log('\nMau buat apa?\n  1) Backend + Frontend\n  2) Backend saja\n  3) Frontend saja');
-      const answer = (await prompt.question('Pilih (1/2/3) [1]: ')).trim() || '1';
+      console.log('\nWhat do you want to create?\n  1) Backend + Frontend\n  2) Backend only\n  3) Frontend only');
+      const answer = (await prompt.question('Choose (1/2/3) [1]: ')).trim() || '1';
       selectedParts = CHOICES[answer] ?? CHOICES[1];
     }
 
     let install = shouldInstall;
     if (install === null) {
-      const answer = (await prompt.question('Langsung npm install? (y/n) [y]: ')).trim().toLowerCase();
+      const answer = (await prompt.question('Run npm install now? (y/n) [y]: ')).trim().toLowerCase();
       install = answer !== 'n';
     }
 
@@ -78,7 +87,7 @@ async function askMissingAnswers({ projectName, parts, shouldInstall }) {
 }
 
 /**
- * npm membuang file .gitignore saat publish, jadi di template namanya _gitignore.
+ * npm drops .gitignore files when publishing, so templates store it as _gitignore.
  */
 function restoreGitignore(targetDir) {
   const placeholderPath = path.join(targetDir, '_gitignore');
@@ -93,7 +102,7 @@ function createEnvFile(targetDir, part) {
 
   if (part === PARTS.BACKEND) {
     const jwtSecret = crypto.randomBytes(JWT_SECRET_BYTES).toString('hex');
-    envContent = envContent.replace('ganti-dengan-secret-access-yang-panjang', jwtSecret);
+    envContent = envContent.replace(JWT_SECRET_PLACEHOLDER, jwtSecret);
   }
 
   fs.writeFileSync(path.join(targetDir, '.env'), envContent);
@@ -106,40 +115,45 @@ function copyTemplate({ part, targetDir }) {
 }
 
 function runNpmInstall(targetDir) {
-  console.log(`\n📦 npm install di ${targetDir} ...`);
+  console.log(`\n📦 Running npm install in ${targetDir} ...`);
   const result = spawnSync('npm', ['install'], { cwd: targetDir, stdio: 'inherit', shell: true });
   if (result.status !== 0) {
-    console.warn(`⚠️  npm install gagal di ${targetDir}. Jalankan manual nanti.`);
+    console.warn(`⚠️  npm install failed in ${targetDir}. Run it manually later.`);
   }
 }
 
 function printNextSteps({ projectName, parts, isSinglePart, shouldInstall }) {
-  console.log(`\n✅ Project "${projectName}" berhasil dibuat.\n\nLangkah selanjutnya:`);
+  console.log(`\n✅ Project "${projectName}" created (renode-pack v${CLI_VERSION}).\n\nNext steps:`);
 
   for (const part of parts) {
     const folder = isSinglePart ? projectName : `${projectName}/${part}`;
     console.log(`\n  [${part}]\n    cd ${folder}`);
     if (!shouldInstall) console.log('    npm install');
     if (part === PARTS.BACKEND) {
-      console.log('    # sesuaikan DB_* di .env, buat database-nya dulu di PostgreSQL');
+      console.log('    # set DB_* in .env and create the database in PostgreSQL first');
       console.log('    npm run migrate\n    npm run seed');
     }
     console.log('    npm run dev');
   }
-  console.log('\nBaca README.md di tiap folder untuk penjelasan lengkap.\n');
+  console.log('\nRead README.md in each folder for the full guide.\n');
 }
 
 async function main() {
-  const answers = await askMissingAnswers(parseArgs(process.argv.slice(2)));
-  const { projectName, parts, shouldInstall } = answers;
+  const args = parseArgs(process.argv.slice(2));
+  if (args.isVersionRequest) {
+    console.log(`renode-pack v${CLI_VERSION}`);
+    return;
+  }
+
+  const { projectName, parts, shouldInstall } = await askMissingAnswers(args);
 
   const projectDir = path.resolve(process.cwd(), projectName);
   if (fs.existsSync(projectDir) && fs.readdirSync(projectDir).length > 0) {
-    console.error(`❌ Folder "${projectName}" sudah ada dan tidak kosong.`);
+    console.error(`❌ Folder "${projectName}" already exists and is not empty.`);
     process.exit(1);
   }
 
-  // 1 bagian -> isi langsung di folder project. 2 bagian -> project/backend & project/frontend
+  // One part -> files go straight into the project folder. Both -> project/backend + project/frontend
   const isSinglePart = parts.length === 1;
   for (const part of parts) {
     const targetDir = isSinglePart ? projectDir : path.join(projectDir, part);

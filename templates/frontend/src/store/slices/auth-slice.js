@@ -1,17 +1,17 @@
 /**
- * SLICE = satu "bagian" state global + cara mengubahnya (Redux Toolkit).
- * Slice ini mengurus status login.
+ * SLICE = one "part" of the global state + the ways to change it (Redux Toolkit).
+ * This slice handles the login state. `user.permissions` comes from the backend.
  *
- * Istilah penting:
- *   - state      : data yang disimpan ({ user, isCheckingSession })
- *   - reducer    : fungsi yang MENGUBAH state. Harus sinkron & tanpa efek samping
- *                  (tidak boleh panggil API di sini)
- *   - action     : "pesan" yang dikirim lewat dispatch() untuk memicu reducer
- *   - thunk      : action ASYNC (boleh panggil API). Dibuat dengan createAsyncThunk,
- *                  otomatis menghasilkan 3 action: pending, fulfilled, rejected
- *   - selector   : fungsi untuk MENGAMBIL data dari state
+ * Key terms:
+ *   - state    : the stored data ({ user, isCheckingSession })
+ *   - reducer  : a function that CHANGES the state. Must be synchronous with no side effects
+ *                (never call an API inside a reducer)
+ *   - action   : a "message" sent with dispatch() that triggers a reducer
+ *   - thunk    : an ASYNC action (may call APIs). Made with createAsyncThunk, it
+ *                automatically produces 3 actions: pending, fulfilled, rejected
+ *   - selector : a function that READS data from the state
  *
- * Cara pakai di komponen:
+ * Usage in a component:
  *   const user = useSelector(selectUser);
  *   const dispatch = useDispatch();
  *   await dispatch(login({ email, password })).unwrap();
@@ -25,9 +25,9 @@ const initialState = {
   isCheckingSession: true,
 };
 
-// ===== THUNKS (action async) =====
+// ===== THUNKS (async actions) =====
 
-/** Pulihkan sesi dari cookie refresh token (saat app dibuka / halaman di-refresh) */
+/** Restore the session from the refresh token cookie (on app open / page reload) */
 export const restoreSession = createAsyncThunk('auth/restoreSession', async () => {
   const { user } = await authService.refreshSession();
   return user;
@@ -39,7 +39,7 @@ export const login = createAsyncThunk('auth/login', async (credentials, { reject
     setAccessToken(accessToken);
     return user;
   } catch (error) {
-    // Kirim pesan error yang sudah rapi supaya bisa ditampilkan di form
+    // Send a clean error so the form can display it
     return rejectWithValue(parseApiError(error));
   }
 });
@@ -58,14 +58,14 @@ const authSlice = createSlice({
   name: 'auth',
   initialState,
 
-  // Action sinkron biasa. Redux Toolkit pakai Immer, jadi boleh "mengubah" state langsung.
+  // Plain synchronous actions. Redux Toolkit uses Immer, so "mutating" the state here is fine.
   reducers: {
     sessionCleared(state) {
       state.user = null;
     },
   },
 
-  // Reaksi terhadap hasil thunk di atas
+  // Reactions to the results of the thunks above
   extraReducers: (builder) => {
     builder
       .addCase(restoreSession.fulfilled, (state, action) => {

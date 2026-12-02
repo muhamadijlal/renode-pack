@@ -1,16 +1,18 @@
 /**
- * Layout untuk halaman yang butuh login: navbar + isi halaman.
+ * Layout for pages that require login: navbar + page content.
+ * Menu items are shown only when the user has the required permission.
  */
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, Outlet } from 'react-router';
 import { env } from '../config/env';
-import { ROLES } from '../constants/roles';
+import { PERMISSIONS } from '../constants/permissions';
+import { hasPermissions } from '../lib/permissions';
 import { logout, selectUser } from '../store/slices/auth-slice';
 
 export function MainLayout() {
   const user = useSelector(selectUser);
   const dispatch = useDispatch();
-  const isAdmin = user.role === ROLES.ADMIN;
+  const canViewUsers = hasPermissions(user, [PERMISSIONS.USERS_READ]);
 
   return (
     <div className="min-h-screen bg-gray-100">
@@ -19,9 +21,9 @@ export function MainLayout() {
           <Link to="/" className="font-semibold">
             {env.appName}
           </Link>
-          {isAdmin && (
-            <Link to="/admin/users" className="text-sm text-gray-600 hover:text-gray-900">
-              Kelola User
+          {canViewUsers && (
+            <Link to="/users" className="text-sm text-gray-600 hover:text-gray-900">
+              Users
             </Link>
           )}
         </div>
@@ -30,7 +32,7 @@ export function MainLayout() {
             {user.name} ({user.role})
           </span>
           <button onClick={() => dispatch(logout())} className="rounded-md border px-3 py-1 hover:bg-gray-50">
-            Logout
+            Log out
           </button>
         </div>
       </nav>

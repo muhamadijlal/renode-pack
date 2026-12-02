@@ -1,5 +1,5 @@
 /**
- * Hash & cek password (bcrypt). Password TIDAK PERNAH disimpan dalam bentuk asli.
+ * Hash and verify passwords (bcrypt). Plain passwords are NEVER stored.
  */
 import bcrypt from 'bcryptjs';
 

@@ -1,0 +1,16 @@
+/**
+ * up   = runs on `npm run migrate`
+ * down = runs on `npm run migrate:rollback` (must undo everything `up` does)
+ *
+ * Schema builder docs: https://knexjs.org/guide/schema-builder.html
+ */
+export async function up(knex) {
+  await knex.schema.createTable('table_name', (table) => {
+    table.increments('id').primary();
+    table.timestamps(true, true);
+  });
+}
+
+export async function down(knex) {
+  await knex.schema.dropTableIfExists('table_name');
+}

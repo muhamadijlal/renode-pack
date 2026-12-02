@@ -1,3 +1,6 @@
+/**
+ * Refresh tokens (only their SHA-256 hash is stored, never the token itself).
+ */
 export async function up(knex) {
   await knex.schema.createTable('refresh_tokens', (table) => {
     table.increments('id').primary();

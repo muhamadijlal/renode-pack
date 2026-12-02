@@ -1,9 +1,9 @@
 /**
- * AUTHENTICATION = "Kamu siapa?"
- * Mengecek header "Authorization: Bearer <access_token>".
- * Kalau valid, data user tersedia di req.user = { id, role }.
+ * AUTHENTICATION = "Who are you?"
+ * Checks the header "Authorization: Bearer <access_token>".
+ * When valid, the user id is available as req.user = { id }.
  *
- * Cara pakai:
+ * Usage:
  *   router.get('/me', authenticate, authController.getMe);
  */
 import { UnauthorizedError } from '../errors/app-error.js';
@@ -21,6 +21,6 @@ export function authenticate(req, res, next) {
   const accessToken = authHeader.slice(BEARER_PREFIX.length);
   const payload = verifyAccessToken(accessToken);
 
-  req.user = { id: payload.sub, role: payload.role };
+  req.user = { id: payload.sub };
   return next();
 }

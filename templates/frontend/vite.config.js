@@ -9,8 +9,8 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss()],
     server: {
       port: 5173,
-      // Saat development, request /api diteruskan ke backend.
-      // Jadi frontend & backend dianggap satu domain -> cookie & CORS aman.
+      // In development, /api requests are forwarded to the backend,
+      // so frontend and backend look like one domain (no cookie/CORS issues).
       proxy: {
         '/api': env.VITE_PROXY_TARGET || 'http://localhost:3000',
       },

@@ -1,6 +1,6 @@
 /**
- * Mencatat setiap request ke log: method, url, status, durasi.
- * Contoh: "GET /api/auth/me 200 12ms"
+ * Writes every request to the log: method, url, status, duration.
+ * Example: "GET /api/auth/me 200 12ms"
  */
 import { logger } from '../config/logger.js';
 

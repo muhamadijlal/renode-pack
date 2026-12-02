@@ -1,6 +1,6 @@
 /**
- * Hook untuk submit form: urus loading, pesan error, dan error per field.
- * Dipakai di halaman login & register supaya tidak menulis logika yang sama (DRY).
+ * Hook for submitting a form: handles loading, the error message and field errors.
+ * Used by the login and register pages so the logic is not repeated (DRY).
  *
  *   const { isLoading, errorMessage, fieldErrors, submit } = useFormSubmit(submitAction);
  *   <form onSubmit={(event) => submit(event, onSuccess)}>

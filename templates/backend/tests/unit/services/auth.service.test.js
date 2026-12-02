@@ -1,32 +1,48 @@
 import { describe, expect, it, vi } from 'vitest';
+import { AppError, ConflictError, NotFoundError, UnauthorizedError } from '../../../src/errors/app-error.js';
 import * as refreshTokenRepository from '../../../src/repositories/refresh-token.repository.js';
+import * as roleRepository from '../../../src/repositories/role.repository.js';
 import * as userRepository from '../../../src/repositories/user.repository.js';
-import { ConflictError, UnauthorizedError, NotFoundError } from '../../../src/errors/app-error.js';
-import { register, login, refresh, logout, getProfile } from '../../../src/services/auth.service.js';
+import { getProfile, login, logout, refresh, register } from '../../../src/services/auth.service.js';
+import * as permissionService from '../../../src/services/permission.service.js';
 import { hashPassword } from '../../../src/utils/password.js';
 import { hashRefreshToken } from '../../../src/utils/token.js';
 
-// Dependency diganti versi palsu, supaya yang dites murni logika function ini
+// Dependencies are replaced with fakes, so only the logic of auth.service is tested
 vi.mock('../../../src/repositories/refresh-token.repository.js');
+vi.mock('../../../src/repositories/role.repository.js');
 vi.mock('../../../src/repositories/user.repository.js');
+vi.mock('../../../src/services/permission.service.js');
 
-// Data palsu yang dipakai berulang (DRY)
+// Fake data reused by many tests (DRY)
 const fakeUser = { id: 1, name: 'Budi', email: 'budi@mail.com', role: 'user' };
+const fakeRole = { id: 2, name: 'user' };
 
 describe('register', () => {
-  it('email sudah terdaftar', async () => {
+  it('throws ConflictError when the email is already registered', async () => {
     // Arrange
-    vi.mocked(userRepository.findUserByEmail).mockResolvedValue({ id: 1, email: 'budi@mail.com' });
+    vi.mocked(userRepository.findUserByEmail).mockResolvedValue(fakeUser);
 
     // Act & Assert
-    const promise = register({ name: 'Budi', email: 'budi@mail.com', password: 'password123' });
-    await expect(promise).rejects.toThrow(ConflictError);
-    await expect(promise).rejects.toThrow('Email sudah terdaftar');
+    await expect(register({ name: 'Budi', email: 'budi@mail.com', password: 'password123' })).rejects.toThrow(
+      ConflictError,
+    );
+    expect(userRepository.createUser).not.toHaveBeenCalled();
   });
 
-  it('data valid disimpan dengan password ter-hash dan role default', async () => {
+  it('throws a setup error when the default role does not exist', async () => {
+    vi.mocked(userRepository.findUserByEmail).mockResolvedValue(undefined);
+    vi.mocked(roleRepository.findRoleByName).mockResolvedValue(undefined);
+
+    await expect(register({ name: 'Budi', email: 'budi@mail.com', password: 'password123' })).rejects.toThrow(
+      AppError,
+    );
+  });
+
+  it('saves the user with a hashed password and the default role', async () => {
     // Arrange
     vi.mocked(userRepository.findUserByEmail).mockResolvedValue(undefined);
+    vi.mocked(roleRepository.findRoleByName).mockResolvedValue(fakeRole);
     vi.mocked(userRepository.createUser).mockResolvedValue(fakeUser);
 
     // Act
@@ -34,38 +50,40 @@ describe('register', () => {
 
     // Assert
     expect(result).toEqual(fakeUser);
+    expect(roleRepository.findRoleByName).toHaveBeenCalledWith('user');
     const savedData = vi.mocked(userRepository.createUser).mock.calls[0][0];
-    expect(savedData.role).toBe('user');
+    expect(savedData.roleId).toBe(fakeRole.id);
     expect(savedData.passwordHash).not.toBe('password123');
   });
 });
 
 describe('login', () => {
-  it('email tidak terdaftar', async () => {
-    // Arrange
+  it('throws UnauthorizedError when the email is not registered', async () => {
     vi.mocked(userRepository.findUserByEmail).mockResolvedValue(undefined);
 
-    // Act & Assert
-    const promise = login({ email: 'tidakada@mail.com', password: 'password123' });
-    await expect(promise).rejects.toThrow(UnauthorizedError);
-    await expect(promise).rejects.toThrow('Email atau password salah');
+    await expect(login({ email: 'unknown@mail.com', password: 'password123' })).rejects.toThrow(UnauthorizedError);
   });
 
-  it('password salah', async () => {
+  it('throws UnauthorizedError when the password is wrong', async () => {
     const passwordHash = await hashPassword('password123');
     vi.mocked(userRepository.findUserByEmail).mockResolvedValue({ ...fakeUser, password_hash: passwordHash });
 
-    await expect(login({ email: fakeUser.email, password: 'salah' })).rejects.toThrow('Email atau password salah');
+    await expect(login({ email: fakeUser.email, password: 'wrong' })).rejects.toThrow('Invalid email or password');
   });
 
-  it('email dan password benar', async () => {
+  it('returns the user with permissions (without password_hash) and tokens', async () => {
+    // Arrange
     const passwordHash = await hashPassword('password123');
-    vi.mocked(userRepository.findUserByEmail).mockResolvedValue({ ...fakeUser, password_hash: passwordHash });
+    vi.mocked(userRepository.findUserByEmail).mockResolvedValue({ ...fakeUser, role_id: 2, password_hash: passwordHash });
+    vi.mocked(permissionService.getUserPermissions).mockResolvedValue(['users.read']);
 
+    // Act
     const result = await login({ email: fakeUser.email, password: 'password123' });
 
-    expect(result.user).toEqual(fakeUser);
+    // Assert
+    expect(result.user).toEqual({ ...fakeUser, permissions: ['users.read'] });
     expect(result.user).not.toHaveProperty('password_hash');
+    expect(result.user).not.toHaveProperty('role_id');
     expect(result.accessToken).toEqual(expect.any(String));
     expect(result.refreshToken).toEqual(expect.any(String));
     expect(refreshTokenRepository.saveRefreshToken).toHaveBeenCalledOnce();
@@ -73,64 +91,57 @@ describe('login', () => {
 });
 
 describe('refresh', () => {
-  it('refresh token kosong', async () => {
-    // Act & Assert
+  it('throws UnauthorizedError when there is no refresh token', async () => {
     await expect(refresh(undefined)).rejects.toThrow(UnauthorizedError);
   });
 
-  it('refresh token tidak ditemukan atau sudah dicabut', async () => {
-    // Arrange
+  it('throws UnauthorizedError when the refresh token is unknown or revoked', async () => {
     vi.mocked(refreshTokenRepository.findActiveRefreshToken).mockResolvedValue(undefined);
 
-    // Act & Assert
-    const promise = refresh('token-lama');
-    await expect(promise).rejects.toThrow(UnauthorizedError);
-    await expect(promise).rejects.toThrow('Sesi sudah berakhir, silakan login ulang');
+    await expect(refresh('old-token')).rejects.toThrow('Session has ended, please log in again');
   });
 
-  it('refresh token valid', async () => {
+  it('revokes the old token and returns a new token pair', async () => {
     vi.mocked(refreshTokenRepository.findActiveRefreshToken).mockResolvedValue({ user_id: fakeUser.id });
     vi.mocked(userRepository.findUserById).mockResolvedValue(fakeUser);
+    vi.mocked(permissionService.getUserPermissions).mockResolvedValue([]);
 
-    const result = await refresh('token-lama');
+    const result = await refresh('old-token');
 
-    expect(refreshTokenRepository.revokeRefreshToken).toHaveBeenCalledWith(hashRefreshToken('token-lama'));
-    expect(result.user).toEqual(fakeUser);
-    expect(result.refreshToken).not.toBe('token-lama');
+    expect(refreshTokenRepository.revokeRefreshToken).toHaveBeenCalledWith(hashRefreshToken('old-token'));
+    expect(result.user).toEqual({ ...fakeUser, permissions: [] });
+    expect(result.refreshToken).not.toBe('old-token');
   });
 });
 
 describe('logout', () => {
-  it('tanpa refresh token tidak memanggil database', async () => {
+  it('does not touch the database when there is no refresh token', async () => {
     await logout(undefined);
 
     expect(refreshTokenRepository.revokeRefreshToken).not.toHaveBeenCalled();
   });
 
-  it('refresh token dicabut di database', async () => {
-    await logout('token-aktif');
+  it('revokes the refresh token in the database', async () => {
+    await logout('active-token');
 
-    expect(refreshTokenRepository.revokeRefreshToken).toHaveBeenCalledWith(hashRefreshToken('token-aktif'));
+    expect(refreshTokenRepository.revokeRefreshToken).toHaveBeenCalledWith(hashRefreshToken('active-token'));
   });
 });
 
 describe('getProfile', () => {
-  it('user tidak ditemukan', async () => {
-    // Arrange
+  it('throws NotFoundError when the user does not exist', async () => {
     vi.mocked(userRepository.findUserById).mockResolvedValue(undefined);
 
-    // Act & Assert
     await expect(getProfile(99)).rejects.toThrow(NotFoundError);
   });
 
-  it('user ditemukan', async () => {
-    // Arrange
-    vi.mocked(userRepository.findUserById).mockResolvedValue({ id: 1, name: 'Budi', role: 'user' });
+  it('returns the user with their permissions', async () => {
+    vi.mocked(userRepository.findUserById).mockResolvedValue(fakeUser);
+    vi.mocked(permissionService.getUserPermissions).mockResolvedValue(['users.read']);
 
-    // Act
-    const result = await getProfile(1);
+    const result = await getProfile(fakeUser.id);
 
-    // Assert
-    expect(result).toEqual({ id: 1, name: 'Budi', role: 'user' });
+    expect(result).toEqual({ ...fakeUser, permissions: ['users.read'] });
+    expect(permissionService.getUserPermissions).toHaveBeenCalledWith(fakeUser.id);
   });
 });

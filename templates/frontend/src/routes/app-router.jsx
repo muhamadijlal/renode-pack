@@ -1,24 +1,24 @@
 /**
- * Daftar SEMUA halaman. Halaman baru cukup didaftarkan di sini.
+ * Lists ALL pages. A new page only needs to be added here.
  */
 import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { MainLayout } from '../components/main-layout';
-import { ROLES } from '../constants/roles';
-import { AdminUsersPage } from '../pages/admin-users-page';
+import { PERMISSIONS } from '../constants/permissions';
 import { DashboardPage } from '../pages/dashboard-page';
 import { ForbiddenPage } from '../pages/forbidden-page';
 import { LoginPage } from '../pages/login-page';
 import { NotFoundPage } from '../pages/not-found-page';
 import { RegisterPage } from '../pages/register-page';
+import { UsersPage } from '../pages/users-page';
 import { restoreSession } from '../store/slices/auth-slice';
 import { GuestRoute, ProtectedRoute } from './protected-route';
 
 export function AppRouter() {
   const dispatch = useDispatch();
 
-  // Cek sesi login sekali saat aplikasi pertama dibuka
+  // Check the login session once, when the app first opens
   useEffect(() => {
     dispatch(restoreSession());
   }, [dispatch]);
@@ -26,20 +26,20 @@ export function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Hanya untuk yang BELUM login */}
+        {/* Only for users who are NOT logged in */}
         <Route element={<GuestRoute />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
         </Route>
 
-        {/* Wajib login */}
+        {/* Must be logged in */}
         <Route element={<ProtectedRoute />}>
           <Route element={<MainLayout />}>
             <Route path="/" element={<DashboardPage />} />
 
-            {/* Wajib login + role admin */}
-            <Route element={<ProtectedRoute allowedRoles={[ROLES.ADMIN]} />}>
-              <Route path="/admin/users" element={<AdminUsersPage />} />
+            {/* Must be logged in + have the "users.read" permission */}
+            <Route element={<ProtectedRoute requiredPermissions={[PERMISSIONS.USERS_READ]} />}>
+              <Route path="/users" element={<UsersPage />} />
             </Route>
           </Route>
         </Route>

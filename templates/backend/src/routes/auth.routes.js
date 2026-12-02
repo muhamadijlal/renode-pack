@@ -1,6 +1,6 @@
 /**
- * ROUTES = daftar URL + urutan middleware + controller yang dipanggil.
- * Dibaca dari kiri ke kanan: rate limit -> validasi -> controller.
+ * ROUTES = list of URLs + the middleware chain + the controller to call.
+ * Read each line left to right: rate limit -> validation -> controller.
  */
 import { Router } from 'express';
 import { authRateLimiter } from '../config/rate-limit.js';

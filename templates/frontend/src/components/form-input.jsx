@@ -1,5 +1,5 @@
 /**
- * Input form yang dipakai ulang (label + input + pesan error).
+ * Reusable form input (label + input + error message).
  *   <FormInput label="Email" name="email" type="email" error={fieldErrors.email} />
  */
 export function FormInput({ label, name, error, ...inputProps }) {

@@ -1,14 +1,15 @@
 {
   "name": "renode-pack",
-  "version": "1.0.0",
-  "description": "Starter template React + Node.js (Express, Knex, JWT). Bisa pilih backend, frontend, atau keduanya.",
+  "version": "2.0.0",
+  "description": "React + Node starter pack: Express, Knex, JWT, permission based access control, Redux Toolkit. Create a backend, frontend, or both.",
   "type": "module",
   "bin": {
     "renode-pack": "bin/index.js"
   },
   "files": [
     "bin",
-    "templates"
+    "templates",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=22.12"
@@ -18,6 +19,14 @@
     "template",
     "react",
     "express",
-    "knex"
-  ]
+    "knex",
+    "postgresql",
+    "jwt",
+    "permissions",
+    "redux"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/muhamadijlal/renode-pack.git"
+  }
 }

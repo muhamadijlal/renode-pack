@@ -1,11 +1,11 @@
 /**
- * Daftar error yang "sengaja" dilempar oleh aplikasi.
+ * Errors the app throws ON PURPOSE.
  *
- * Di service cukup:  throw new NotFoundError('User tidak ditemukan');
- * Error handler (middlewares/error-handler.js) yang akan mengubahnya
- * jadi response JSON dengan status code yang benar.
+ * In a service:  throw new NotFoundError('User not found');
+ * The error handler (middlewares/error-handler.js) turns it into a JSON
+ * response with the right HTTP status code.
  *
- * Error di luar daftar ini (bug, DB mati, dll) otomatis jadi 500.
+ * Any other error (a bug, the database is down, ...) becomes a 500.
  */
 export class AppError extends Error {
   constructor(message, statusCode = 500, details = null) {
@@ -17,43 +17,43 @@ export class AppError extends Error {
 }
 
 export class BadRequestError extends AppError {
-  constructor(message = 'Request tidak valid', details = null) {
+  constructor(message = 'Bad request', details = null) {
     super(message, 400, details);
   }
 }
 
 export class ValidationError extends AppError {
-  constructor(details, message = 'Data yang dikirim tidak valid') {
+  constructor(details, message = 'The submitted data is invalid') {
     super(message, 422, details);
   }
 }
 
 export class UnauthorizedError extends AppError {
-  constructor(message = 'Silakan login terlebih dahulu') {
+  constructor(message = 'Please log in first') {
     super(message, 401);
   }
 }
 
 export class ForbiddenError extends AppError {
-  constructor(message = 'Anda tidak punya akses ke resource ini') {
-    super(message, 403);
+  constructor(message = 'You do not have permission to access this resource', details = null) {
+    super(message, 403, details);
   }
 }
 
 export class NotFoundError extends AppError {
-  constructor(message = 'Data tidak ditemukan') {
+  constructor(message = 'Data not found') {
     super(message, 404);
   }
 }
 
 export class ConflictError extends AppError {
-  constructor(message = 'Data sudah ada') {
+  constructor(message = 'Data already exists') {
     super(message, 409);
   }
 }
 
 export class TooManyRequestsError extends AppError {
-  constructor(message = 'Terlalu banyak request') {
+  constructor(message = 'Too many requests') {
     super(message, 429);
   }
 }

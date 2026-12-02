@@ -13,17 +13,17 @@ export function RegisterPage() {
   }
 
   return (
-    <AuthCard title="Daftar Akun" errorMessage={errorMessage}>
+    <AuthCard title="Create an account" errorMessage={errorMessage}>
       <form className="space-y-4" onSubmit={(event) => submit(event, handleRegisterSuccess)}>
-        <FormInput label="Nama" name="name" required error={fieldErrors.name} />
+        <FormInput label="Name" name="name" required error={fieldErrors.name} />
         <FormInput label="Email" name="email" type="email" required error={fieldErrors.email} />
         <FormInput label="Password" name="password" type="password" required error={fieldErrors.password} />
-        <SubmitButton isLoading={isLoading}>Daftar</SubmitButton>
+        <SubmitButton isLoading={isLoading}>Register</SubmitButton>
       </form>
       <p className="text-center text-sm text-gray-600">
-        Sudah punya akun?{' '}
+        Already have an account?{' '}
         <Link to="/login" className="text-blue-600 hover:underline">
-          Login
+          Log in
         </Link>
       </p>
     </AuthCard>

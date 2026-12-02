@@ -1,13 +1,13 @@
 /**
- * Merakit aplikasi Express. Urutan middleware PENTING, dibaca dari atas ke bawah:
- *   1. keamanan (helmet, cors)
- *   2. parsing body & cookie
- *   3. logging request
- *   4. rate limit
+ * Builds the Express app. Middleware ORDER matters, read top to bottom:
+ *   1. security (helmet, cors)
+ *   2. body & cookie parsing
+ *   3. request logging
+ *   4. rate limiting
  *   5. routes
- *   6. 404 & error handler (selalu paling bawah)
+ *   6. 404 & error handler (always last)
  *
- * File ini tidak menjalankan server (listen), supaya bisa dipakai untuk testing.
+ * This file does not start the server (listen), so it can be used in tests.
  */
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
@@ -24,7 +24,7 @@ const JSON_BODY_LIMIT = '1mb';
 
 export const app = express();
 
-app.set('trust proxy', 1); // supaya req.ip benar di belakang nginx/proxy
+app.set('trust proxy', 1); // so req.ip is correct behind nginx / a proxy
 
 app.use(helmet());
 app.use(cors(corsOptions));

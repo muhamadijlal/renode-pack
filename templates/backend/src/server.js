@@ -1,5 +1,6 @@
 /**
- * Titik masuk aplikasi: cek koneksi database, lalu jalankan server.
+ * App entry point: check the database connection, then start the server.
+ * (The .env is validated first, when config/env.js is imported.)
  */
 import { app } from './app.js';
 import { db } from './config/database.js';
@@ -9,9 +10,11 @@ import { logger } from './config/logger.js';
 async function checkDatabaseConnection() {
   try {
     await db.raw('SELECT 1');
-    logger.info('Database terhubung');
+    logger.info(`Connected to database "${env.DB_NAME}"`);
   } catch (error) {
-    throw new Error(`Gagal konek ke database. Cek DB_* di .env`, { cause: error });
+    throw new Error(`Cannot connect to the database. Check DB_* in .env (${error.code ?? error.message})`, {
+      cause: error,
+    });
   }
 }
 
@@ -19,12 +22,12 @@ async function startServer() {
   await checkDatabaseConnection();
 
   const server = app.listen(env.APP_PORT, () => {
-    logger.info(`Server jalan di http://localhost:${env.APP_PORT} (${env.NODE_ENV})`);
+    logger.info(`Server running at http://localhost:${env.APP_PORT} (${env.NODE_ENV})`);
   });
 
-  // Matikan server dengan rapi saat Ctrl+C / di-stop
+  // Shut down cleanly on Ctrl+C / stop signal
   const shutdown = async (signal) => {
-    logger.info(`${signal} diterima, mematikan server...`);
+    logger.info(`${signal} received, shutting down...`);
     server.close();
     await db.destroy();
     process.exit(0);
@@ -33,7 +36,7 @@ async function startServer() {
   process.on('SIGTERM', shutdown);
 }
 
-// Error yang lolos dari mana pun tetap tercatat di log
+// Errors that escape everywhere else are still logged
 process.on('unhandledRejection', (reason) => {
   logger.error('Unhandled Rejection', { reason: reason?.stack ?? reason });
 });

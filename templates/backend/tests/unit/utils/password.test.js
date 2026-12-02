@@ -1,25 +1,25 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { hashPassword, isPasswordMatch } from '../../../src/utils/password.js';
 
 describe('hashPassword', () => {
-  it('hasil hash berbeda dari password asli', async () => {
-    const result = await hashPassword('rahasia123');
+  it('returns a hash that is different from the plain password', async () => {
+    const result = await hashPassword('secret123');
 
-    expect(result).not.toBe('rahasia123');
+    expect(result).not.toBe('secret123');
     expect(result).toEqual(expect.any(String));
   });
 });
 
 describe('isPasswordMatch', () => {
-  it('password benar', async () => {
-    const passwordHash = await hashPassword('rahasia123');
+  it('returns true for the correct password', async () => {
+    const passwordHash = await hashPassword('secret123');
 
-    expect(await isPasswordMatch('rahasia123', passwordHash)).toBe(true);
+    expect(await isPasswordMatch('secret123', passwordHash)).toBe(true);
   });
 
-  it('password salah', async () => {
-    const passwordHash = await hashPassword('rahasia123');
+  it('returns false for a wrong password', async () => {
+    const passwordHash = await hashPassword('secret123');
 
-    expect(await isPasswordMatch('salah', passwordHash)).toBe(false);
+    expect(await isPasswordMatch('wrong', passwordHash)).toBe(false);
   });
 });

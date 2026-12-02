@@ -1,31 +1,43 @@
 /**
- * REPOSITORY = HANYA query ke database. Tidak ada logika bisnis di sini.
- * Kalau query error / salah kolom, perbaikinya di file ini.
+ * REPOSITORY = database queries ONLY. No business rules here.
+ * If a query fails or uses a wrong column, fix it in this file.
  */
 import { db } from '../config/database.js';
 
 const TABLE = 'users';
 
-// Kolom yang aman dikirim ke client (tanpa password_hash)
-const PUBLIC_COLUMNS = ['id', 'name', 'email', 'role', 'created_at', 'updated_at'];
+// Columns that are safe to send to the client (no password_hash), plus the role name
+const PUBLIC_COLUMNS = [
+  'users.id',
+  'users.name',
+  'users.email',
+  'roles.name as role',
+  'users.created_at',
+  'users.updated_at',
+];
 
+function queryUsersWithRole() {
+  return db(TABLE).join('roles', 'roles.id', 'users.role_id');
+}
+
+/**
+ * Includes password_hash: only for checking the password on login.
+ */
 export function findUserByEmail(email) {
-  return db(TABLE).where({ email }).first();
+  return queryUsersWithRole().select('users.*', 'roles.name as role').where('users.email', email).first();
 }
 
 export function findUserById(id) {
-  return db(TABLE).select(PUBLIC_COLUMNS).where({ id }).first();
+  return queryUsersWithRole().select(PUBLIC_COLUMNS).where('users.id', id).first();
 }
 
-export async function createUser({ name, email, passwordHash, role }) {
-  const [user] = await db(TABLE)
-    .insert({ name, email, password_hash: passwordHash, role })
-    .returning(PUBLIC_COLUMNS);
-  return user;
+export async function createUser({ name, email, passwordHash, roleId }) {
+  const [{ id }] = await db(TABLE).insert({ name, email, password_hash: passwordHash, role_id: roleId }).returning('id');
+  return findUserById(id);
 }
 
 export function findManyUsers({ limit, offset }) {
-  return db(TABLE).select(PUBLIC_COLUMNS).orderBy('id', 'asc').limit(limit).offset(offset);
+  return queryUsersWithRole().select(PUBLIC_COLUMNS).orderBy('users.id', 'asc').limit(limit).offset(offset);
 }
 
 export async function countUsers() {

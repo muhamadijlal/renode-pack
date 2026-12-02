@@ -1,48 +1,55 @@
-# Aturan project (untuk Claude Code)
+# Project rules (for Claude Code)
 
-Backend Express 5 + Knex (PostgreSQL), JavaScript ESM. Kode harus mudah dibaca oleh developer pemula: sederhana, konsisten, dan diberi komentar singkat dalam bahasa Indonesia yang menjelaskan *kenapa*, bukan *apa*.
+Express 5 + Knex (PostgreSQL) backend, JavaScript ESM. Code must be easy to read for a beginner developer: simple, consistent, with short English comments that explain *why*, not *what*. Every folder has a README.md with its rules and tutorials; read the relevant one before changing code in that folder.
 
-## Struktur & layer
+## Structure & layers
 
-Alur request: `routes → middlewares → controllers → services → repositories`. Setiap layer hanya boleh memanggil layer di bawahnya.
+Request flow: `routes → middlewares → controllers → services → repositories`. Each layer only calls the layer below it.
 
-- `routes/`: daftar URL + middleware. Daftarkan router baru di `routes/index.js`.
-- `validators/`: schema zod untuk body/params/query, dipasang lewat `validate({ body, params, query })`.
-- `controllers/`: hanya urusan HTTP. Ambil input dari `req.validated`, panggil service, balas dengan `sendSuccess()`. Tanpa try/catch, tanpa query DB.
-- `services/`: logika bisnis. Tidak tahu soal `req`/`res`. Gagal → `throw` class dari `errors/app-error.js`.
-- `repositories/`: hanya query Knex. Tanpa logika bisnis.
-- `config/`: satu-satunya tempat membaca env (`config/env.js`). Jangan pakai `process.env` di tempat lain.
-- `utils/`: helper kecil yang murni dan bisa dipakai ulang.
+- `routes/`: URLs + middleware chain. Register new routers in `routes/index.js`.
+- `validators/`: zod schemas for body/params/query, applied with `validate({ body, params, query })`.
+- `controllers/`: HTTP only. Read input from `req.validated`, call a service, reply with `sendSuccess()`. No try/catch, no queries.
+- `services/`: business logic. No `req`/`res`. On failure `throw` a class from `errors/app-error.js`.
+- `repositories/`: Knex queries only. No business rules.
+- `config/`: the only place that reads env (`config/env.js`). Never use `process.env` elsewhere. New variables go in `ENV_VARIABLES` (mark `required` / `isSecret`) and `.env.example`.
+- `utils/`: small pure reusable helpers.
+- `database/`: migrations, seeds, and `cli.js`. Never edit a migration that already ran; add a new one.
 
-## Konvensi
+## Access control (Permission Based)
 
-- File kebab-case + jenis layer: `product.service.js`, `refresh-token.repository.js`.
-- Function camelCase, diawali kata kerja. `find*` boleh mengembalikan `undefined`, `get*` harus ada hasil atau `throw`.
-- Boolean diawali `is/has/can`. Konstanta UPPER_SNAKE_CASE. Kolom DB snake_case.
-- Maksimal 3 parameter. Lebih dari itu, pakai object (`createUser({ name, email, role })`).
-- Named export saja, tanpa `export default` (kecuali file config yang memang butuh).
-- Pakai `logger` dari `config/logger.js`, jangan `console.log`. Jangan pernah log password/token.
-- Tidak ada magic number/string: jadikan konstanta.
+- Users have one role; roles have permissions (`roles`, `permissions`, `role_permissions`). Users get permissions ONLY through their role.
+- Protect routes with `authenticate` + `authorize(PERMISSIONS.X)`. Never check `user.role` in code.
+- New permission: add it to `constants/permissions.js` (+ description), assign it to roles in `database/seeds/01_roles_and_permissions.js`, and mirror it in `frontend/src/constants/permissions.js`.
 
-## WAJIB: unit test untuk setiap function baru
+## Conventions
 
-Setiap kali membuat atau mengubah function yang di-export di `src/services/` atau `src/utils/`, tulis unit test-nya (Vitest):
+- Files kebab-case + layer: `product.service.js`, `refresh-token.repository.js`.
+- Functions camelCase, starting with a verb. `find*` may return `undefined`, `get*` returns a value or throws.
+- Booleans start with `is/has/can`. Constants UPPER_SNAKE_CASE. Database columns snake_case.
+- Maximum 3 parameters; use an object for more (`createUser({ name, email, roleId })`).
+- Named exports only.
+- Use `logger` from `config/logger.js`, never `console.log` in app code. Never log passwords or tokens.
+- No magic numbers/strings: use named constants.
+- All text (comments, messages, docs) in English.
 
-1. Lokasi file test mengikuti struktur `src/`: `src/services/product.service.js` → `tests/unit/services/product.service.test.js`.
-2. Satu `describe` per function, satu `it` per skenario. Judul `it` menjelaskan kondisinya, misal `it('produk tidak ditemukan', ...)`.
-3. Wajib mencakup jalur sukses dan setiap `throw` di function itu.
-4. Mock repository/service lain dengan `vi.mock('<path>')`, lalu atur hasilnya dengan `vi.mocked(repo.fn).mockResolvedValue(...)`. Mock otomatis di-reset tiap test (`mockReset` di `vitest.config.js`).
-5. Susun isi test dengan pola Arrange → Act → Assert.
-6. Sebelum menyatakan selesai, jalankan `npm test` dan pastikan semua lolos.
+## REQUIRED: unit tests for every new function
 
-Contoh: `tests/unit/services/auth.service.test.js`.
+Whenever you create or change an exported function in `src/services/`, `src/utils/` or `src/middlewares/`, write its unit tests (Vitest). See `tests/unit/README.md`.
 
-## Module baru
+1. Test file mirrors `src/`: `src/services/product.service.js` → `tests/unit/services/product.service.test.js`.
+2. One `describe` per function, one `it` per scenario. Titles describe the behaviour: `it('throws NotFoundError when the product does not exist', ...)`.
+3. Cover the success path and every `throw` in the function.
+4. Mock repositories/other services with `vi.mock('<path>')` and set results with `vi.mocked(repo.fn).mockResolvedValue(...)`.
+5. Arrange → Act → Assert.
+6. Before saying you are done, run `npm test` and make sure everything passes.
 
-Urutan: migration → validator → repository → service (+ unit test) → controller → routes → daftarkan di `routes/index.js`. Contoh paling sederhana untuk ditiru: module `user`.
+## New module order
 
-## Perintah
+migration → permissions (+ seed) → validator → repository → service (+ unit tests) → controller → routes → register in `routes/index.js`. The step-by-step tutorial for each part is in that folder's README.
 
-- `npm run dev`: jalankan server (auto restart)
-- `npm test`: jalankan semua unit test
-- `npm run migrate`, `npm run migrate:rollback`, `npm run migrate:make <nama>`, `npm run seed`
+## Commands
+
+- `npm run dev`: start the server (auto restart)
+- `npm test`: run all unit tests
+- `npm run migrate`, `npm run migrate:rollback`, `npm run migrate:status`, `npm run migrate:make <name>`
+- `npm run seed`, `npm run seed:make <name>`

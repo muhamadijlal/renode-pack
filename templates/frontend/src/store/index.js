@@ -1,12 +1,12 @@
 /**
- * STORE = wadah tunggal untuk SEMUA state global (Redux Toolkit).
- * Slice baru cukup didaftarkan di `reducer` di bawah.
+ * STORE = the single container for ALL global state (Redux Toolkit).
+ * New slices only need to be added to `reducer` below.
  *
- *   state.auth  -> dari slices/auth-slice.js
- *   state.cart  -> contoh kalau nanti tambah slices/cart-slice.js
+ *   state.auth  -> from slices/auth-slice.js
+ *   state.cart  -> example, if you later add slices/cart-slice.js
  *
- * Tips debugging: install extension "Redux DevTools" di Chrome untuk melihat
- * setiap action yang di-dispatch dan perubahan state-nya.
+ * Debugging tip: install the "Redux DevTools" Chrome extension to see every
+ * dispatched action and how the state changed.
  */
 import { configureStore } from '@reduxjs/toolkit';
 import { setSessionExpiredHandler } from '../lib/http-client';
@@ -18,5 +18,5 @@ export const store = configureStore({
   },
 });
 
-// Kalau refresh token gagal di tengah jalan (sesi habis), kosongkan state login
+// When the refresh token fails mid-session (session ended), clear the login state
 setSessionExpiredHandler(() => store.dispatch(sessionCleared()));

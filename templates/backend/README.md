@@ -1,224 +1,153 @@
-# Backend: Express + Knex + JWT
+# Backend: Express + Knex + JWT + Permission Based Access Control
 
-REST API dengan auth (register, login, refresh token, RBAC), error handling terpusat, log harian, migration, rate limiter, dan unit test (Vitest).
+REST API with authentication (register, login, refresh token), permission based access control, centralized error handling, daily log files, migrations with clear error messages, rate limiting and unit tests.
 
-## Cara menjalankan
+## Quick start
+
+Requires **Node.js 22.12+** and **PostgreSQL**.
 
 ```bash
 npm install
-# 1. Buat database kosong di PostgreSQL, misal: starter_db
-# 2. Sesuaikan DB_* di file .env
-npm run migrate      # buat tabel
-npm run seed         # buat akun admin: admin@example.com / admin12345
-npm run dev          # jalan di http://localhost:3000
+# 1. Create an empty database, e.g. in psql:  CREATE DATABASE renode_db;
+# 2. Fill in .env (copy from .env.example if it does not exist)
+npm run migrate      # create the tables
+npm run seed         # roles, permissions and an admin: admin@example.com / admin12345
+npm run dev          # http://localhost:3000
 ```
 
-Butuh **Node.js 22.12 ke atas**. `.env` dibaca pakai `process.loadEnvFile` bawaan Node (tanpa dotenv), dan Vitest juga butuh Node 22.12+.
+If `.env` is missing a required value, the app does not start and lists exactly what to fix.
 
-## Daftar perintah
+## Commands
 
-| Perintah | Fungsi |
+| Command | What it does |
 |---|---|
-| `npm run dev` | Jalankan server, otomatis restart saat file berubah |
-| `npm start` | Jalankan server (untuk production) |
-| `npm test` | Jalankan semua unit test |
-| `npm run migrate` | Jalankan semua migration yang belum jalan |
-| `npm run migrate:rollback` | Batalkan migration batch terakhir |
-| `npm run migrate:rollback:all` | Batalkan semua migration |
-| `npm run migrate:status` | Lihat migration mana yang sudah/belum jalan |
-| `npm run migrate:make nama_migration` | Buat file migration baru |
-| `npm run seed` | Isi data awal |
-| `npm run seed:make nama_seed` | Buat file seed baru |
+| `npm run dev` | Start the server, restart on file changes |
+| `npm start` | Start the server (production) |
+| `npm test` | Run all unit tests |
+| `npm run migrate` | Run pending migrations (prints each file) |
+| `npm run migrate:rollback` | Undo the last batch |
+| `npm run migrate:rollback:all` | Undo all migrations |
+| `npm run migrate:status` | List done / pending migrations |
+| `npm run migrate:make <name>` | Create a migration file |
+| `npm run seed` | Run seed files (prints each file) |
+| `npm run seed:make <name>` | Create a seed file |
 
-## Struktur folder
+## Folder guide
 
-```
-backend/
-├── .env                  # konfigurasi (JANGAN di-commit)
-├── knexfile.js           # konfigurasi database untuk app & CLI migration
-├── database/
-│   ├── migrations/       # perubahan struktur tabel (up & down)
-│   └── seeds/            # data awal
-├── storage/logs/         # file log harian (app-YYYY-MM-DD.log, error-YYYY-MM-DD.log)
-├── tests/unit/           # unit test, struktur folder sama dengan src/
-├── vitest.config.js      # konfigurasi unit test
-├── CLAUDE.md             # aturan project untuk Claude Code
-└── src/
-    ├── server.js         # titik masuk: cek DB lalu jalankan server
-    ├── app.js            # rakit middleware & routes (urutan penting)
-    ├── config/           # semua konfigurasi (env, database, logger, cors, rate-limit)
-    ├── constants/        # nilai tetap (roles)
-    ├── errors/           # class error (NotFoundError, ForbiddenError, ...)
-    ├── middlewares/      # authenticate, authorize, validate, error-handler, ...
-    ├── routes/           # daftar URL
-    ├── validators/       # aturan validasi input (zod)
-    ├── controllers/      # urusan HTTP (req -> res)
-    ├── services/         # logika bisnis
-    ├── repositories/     # query database (Knex)
-    └── utils/            # helper kecil (token, password, cookie, response)
-```
+Every folder has its own README explaining what it is for, its rules, a step-by-step tutorial and common errors.
 
-## Alur satu request
+| Folder | Purpose | Read |
+|---|---|---|
+| `src/config/` | Settings: `.env` validation, database, logger, CORS, rate limit | [README](src/config/README.md) |
+| `src/constants/` | Fixed values: permission and role names | [README](src/constants/README.md) |
+| `src/routes/` | URLs + middleware chain + controller | [README](src/routes/README.md) |
+| `src/middlewares/` | authenticate, authorize (permissions), validate, error handler | [README](src/middlewares/README.md) |
+| `src/validators/` | Input rules (zod) | [README](src/validators/README.md) |
+| `src/controllers/` | HTTP only: read input, call a service, respond | [README](src/controllers/README.md) |
+| `src/services/` | Business logic | [README](src/services/README.md) |
+| `src/repositories/` | Database queries (Knex) | [README](src/repositories/README.md) |
+| `src/errors/` | Error classes with HTTP status codes | [README](src/errors/README.md) |
+| `src/utils/` | Small reusable helpers (tokens, passwords, cookies, responses) | [README](src/utils/README.md) |
+| `database/` | Migrations, seeds, and the database CLI | [README](database/README.md) |
+| `tests/unit/` | Unit tests (Vitest), mirroring `src/` | [README](tests/unit/README.md) |
+| `storage/` | Files written at runtime (daily logs) | [README](storage/README.md) |
+
+Other files: `src/app.js` (builds the Express app), `src/server.js` (checks the database, starts the server), `CLAUDE.md` (project rules for Claude Code).
+
+## How a request flows
 
 ```
 Request
-  → app.js (helmet, cors, json, log, rate limit)
-  → routes/      : URL mana, middleware apa
-  → middlewares/ : authenticate → authorize → validate
-  → controllers/ : ambil input, panggil service, kirim response
-  → services/    : aturan bisnis, lempar error kalau tidak sesuai
-  → repositories/: query ke database
-  ← kalau ada `throw` di mana pun → middlewares/error-handler.js
+  → app.js        helmet, cors, json, request log, rate limit
+  → routes/       which URL, which middleware
+  → middlewares/  authenticate → authorize(permission) → validate
+  → controllers/  read input, call the service, send the response
+  → services/     business rules, throw an error when a rule is broken
+  → repositories/ database queries
+  ← any thrown error ends in middlewares/error-handler.js
 ```
 
-Aturan sederhana: **setiap layer hanya boleh memanggil layer di bawahnya.** Controller tidak boleh query DB, repository tidak boleh tahu soal `req`/`res`.
+**Each layer only calls the layer below it.** Controllers never query the database; repositories never touch `req`/`res`.
 
-## Kalau error, perbaikinya di mana?
+## Access control (permissions)
 
-Di mode `development`, response error 500 punya `debug.location` yang menunjukkan file & baris penyebabnya. Semua error juga tercatat di `storage/logs/error-YYYY-MM-DD.log`.
+```
+users.role_id ──► roles ──► role_permissions ──► permissions
+```
 
-| Gejala | Kemungkinan penyebab | Cek file |
+- Each user has one role; a role has many permissions; users get permissions **only through their role**.
+- Routes check **permissions**, never roles: `authorize(PERMISSIONS.USERS_READ)`.
+- Permissions are read from the database on every request, so changes apply immediately.
+- Login, refresh and `/me` return `user.permissions` so the frontend can show/hide UI.
+- Seeded roles: `admin` (all permissions), `user` (none).
+
+To add a permission or role, see [src/constants/README.md](src/constants/README.md).
+
+## Add a new module (checklist)
+
+Example: products. Each step links to the tutorial.
+
+1. Table → `npm run migrate:make create_products_table` ([database](database/README.md#tutorial-add-a-table))
+2. Permissions → `PRODUCTS_READ`, `PRODUCTS_CREATE` + seed ([constants](src/constants/README.md#tutorial-add-a-new-permission))
+3. Validator → `product.validator.js` ([validators](src/validators/README.md#tutorial-add-a-validator))
+4. Repository → `product.repository.js` ([repositories](src/repositories/README.md#tutorial-add-a-repository))
+5. Service → `product.service.js` ([services](src/services/README.md#tutorial-add-a-service))
+6. Unit tests → `tests/unit/services/product.service.test.js` ([tests](tests/unit/README.md#tutorial-test-a-service))
+7. Controller → `product.controller.js` ([controllers](src/controllers/README.md#tutorial-add-a-controller))
+8. Routes → `product.routes.js` + register in `routes/index.js` ([routes](src/routes/README.md#tutorial-add-routes-for-a-new-module))
+9. `npm run migrate && npm run seed && npm test`
+
+## When something breaks, where to look
+
+In development, a 500 response contains `debug.location` (the file and line that failed). Every error is also written to `storage/logs/error-YYYY-MM-DD.log`.
+
+| Symptom | Likely cause | Look at |
 |---|---|---|
-| Server tidak mau start, muncul "File .env tidak valid" | Variabel env kosong/salah | `.env`, aturan di `src/config/env.js` |
-| "Gagal konek ke database" | DB belum jalan / DB_* salah / database belum dibuat | `.env` bagian DATABASE |
-| `relation "xxx" does not exist` | Migration belum jalan / nama tabel salah | `npm run migrate`, lalu `src/repositories/` |
-| 422 "Data yang dikirim tidak valid" | Input tidak sesuai aturan | `src/validators/*.validator.js` |
-| 401 "Silakan login terlebih dahulu" | Header `Authorization: Bearer <token>` tidak dikirim | Frontend / Postman |
-| 401 "Token sudah kedaluwarsa" | Access token habis (15 menit) | Panggil `POST /api/auth/refresh` |
-| 403 Forbidden | Role user tidak diizinkan | `authorize(...)` di `src/routes/*.routes.js` |
-| 403 "Origin ... tidak diizinkan oleh CORS" | Domain frontend belum didaftarkan | `CORS_ORIGINS` di `.env` |
-| 404 "Endpoint ... tidak ditemukan" | URL salah / router belum didaftarkan | `src/routes/index.js` |
-| 409 "Email sudah terdaftar" | Data duplikat (aturan bisnis) | `src/services/` |
-| 429 Terlalu banyak request | Kena rate limit | `RATE_LIMIT_*` di `.env` |
-| 500 dengan `debug.location` | Bug di kode | Buka file & baris di `debug.location` |
+| `❌ Cannot start: the .env configuration has problems` | Missing/invalid variable | The list in the message, `.env`, `src/config/env.js` |
+| `❌ Database command failed` | Migration/seed problem | The `File`, `Problem` and `Fix` lines in the message |
+| `Cannot connect to the database` (on start) | PostgreSQL down / wrong DB_* | `.env` DATABASE section |
+| `relation "x" does not exist` | Migrations not run / wrong table name | `npm run migrate`, then `src/repositories/` |
+| 422 `The submitted data is invalid` | Input breaks a rule | `src/validators/` |
+| 401 `Please log in first` / `Token has expired` | Missing or expired access token | Frontend / call `POST /api/auth/refresh` |
+| 403 with `missingPermissions` | The role lacks a permission | `database/seeds/01_roles_and_permissions.js`, then `npm run seed` |
+| 403 `Origin ... is not allowed by CORS` | Frontend URL not allowed | `CORS_ORIGINS` in `.env` |
+| 404 `Endpoint ... not found` | Wrong URL / router not registered | `src/routes/index.js` |
+| 409 `Email is already registered` | Business rule | `src/services/` |
+| 429 Too many requests | Rate limit | `RATE_LIMIT_*` in `.env` |
+| 500 with `debug.location` | Bug | The file and line in `debug.location` |
 
-## Unit test
+## Endpoints
 
-Unit test mengecek **satu function** dengan beberapa **skenario** (input → hasil yang diharapkan). Dependency seperti repository diganti versi palsu (*mock*), jadi tidak butuh database.
-
-```bash
-npm test   # jalankan semua unit test
-```
-
-### Lokasi file
-
-Struktur `tests/unit/` mengikuti `src/`:
-
-```
-src/services/auth.service.js  →  tests/unit/services/auth.service.test.js
-src/utils/token.js            →  tests/unit/utils/token.test.js
-```
-
-### Contoh menulis test
-
-```js
-import { describe, expect, it, vi } from 'vitest';
-import { NotFoundError } from '../../../src/errors/app-error.js';
-import * as productRepository from '../../../src/repositories/product.repository.js';
-import { getProduct } from '../../../src/services/product.service.js';
-
-// Repository diganti versi palsu, jadi tidak butuh database
-vi.mock('../../../src/repositories/product.repository.js');
-
-describe('getProduct', () => {
-  it('produk tidak ditemukan', async () => {
-    // Arrange: atur hasil palsu dari repository
-    vi.mocked(productRepository.findProductById).mockResolvedValue(undefined);
-
-    // Act & Assert
-    await expect(getProduct(99)).rejects.toThrow(NotFoundError);
-  });
-
-  it('produk ditemukan', async () => {
-    // Arrange
-    vi.mocked(productRepository.findProductById).mockResolvedValue({ id: 1, name: 'Kopi' });
-
-    // Act
-    const result = await getProduct(1);
-
-    // Assert
-    expect(result).toEqual({ id: 1, name: 'Kopi' });
-  });
-});
-```
-
-Aturan sederhana:
-
-- Satu `describe` per function, satu `it` per skenario
-- Minimal test jalur sukses dan setiap `throw` di function itu
-- Mock otomatis di-reset tiap test (`mockReset: true` di `vitest.config.js`), jadi tiap test mulai bersih
-- Env khusus test (secret JWT, dll.) diatur di `vitest.config.js`, tidak butuh file `.env`
-
-### Contoh yang sudah ada
-
-- `tests/unit/services/auth.service.test.js`: mock repository, test error & sukses, cek `toHaveBeenCalledWith`
-- `tests/unit/utils/token.test.js`: fake timer (`vi.useFakeTimers`)
-- `tests/unit/utils/response.test.js`: object `res` palsu
-
-### Cheat sheet Vitest
-
-| Tujuan | Kode |
-|---|---|
-| Atur hasil mock (async) | `vi.mocked(repo.fn).mockResolvedValue(data)` |
-| Cek mock dipanggil dengan argumen tertentu | `expect(repo.fn).toHaveBeenCalledWith(arg)` |
-| Cek mock tidak dipanggil | `expect(repo.fn).not.toHaveBeenCalled()` |
-| Cek nilai sama persis | `expect(result).toEqual({ ... })` |
-| Cek sebagian isi object | `expect(result).toMatchObject({ ... })` |
-| Cek function async melempar error | `await expect(fn()).rejects.toThrow(NotFoundError)` |
-| Cek function biasa melempar error | `expect(() => fn()).toThrow('pesan')` |
-
-## Bekerja dengan Claude Code
-
-`CLAUDE.md` berisi aturan project: struktur layer, penamaan, dan **wajib menulis unit test setiap kali membuat function baru**. Claude Code membaca file ini otomatis.
-
-## Daftar endpoint
-
-| Method | URL | Akses | Keterangan |
+| Method | URL | Access | Notes |
 |---|---|---|---|
-| GET | `/api/health` | Publik | Cek server hidup |
-| POST | `/api/auth/register` | Publik | `{ name, email, password }` |
-| POST | `/api/auth/login` | Publik | `{ email, password }` → `accessToken` + cookie refresh |
-| POST | `/api/auth/refresh` | Cookie | Tukar refresh token → access token baru |
-| POST | `/api/auth/logout` | Cookie | Hapus sesi |
-| GET | `/api/auth/me` | Login | Profil user yang login |
-| GET | `/api/users?page=1&perPage=10` | Admin | Daftar user (contoh RBAC) |
+| GET | `/api/health` | Public | Server is up |
+| POST | `/api/auth/register` | Public | `{ name, email, password }` → role `user` |
+| POST | `/api/auth/login` | Public | `{ email, password }` → `accessToken` + refresh cookie + `user.permissions` |
+| POST | `/api/auth/refresh` | Cookie | New access token (refresh token rotation) |
+| POST | `/api/auth/logout` | Cookie | Ends the session |
+| GET | `/api/auth/me` | Logged in | Current user with permissions |
+| GET | `/api/users?page=1&perPage=10` | `users.read` | List users |
 
-Format response selalu sama:
+Every response has the same shape:
 
 ```json
 { "success": true, "message": "OK", "data": {}, "meta": {} }
-{ "success": false, "message": "Data yang dikirim tidak valid", "errors": [{ "field": "email", "message": "..." }] }
+{ "success": false, "message": "The submitted data is invalid", "errors": [{ "field": "email", "message": "..." }] }
 ```
 
-## Cara menambah module baru (contoh: `product`)
+## Conventions
 
-1. **Migration**: `npm run migrate:make create_products_table`, isi `up` & `down`, lalu `npm run migrate`
-2. **Validator**: `src/validators/product.validator.js` (aturan input)
-3. **Repository**: `src/repositories/product.repository.js` (query saja)
-4. **Service**: `src/services/product.service.js` (aturan bisnis, `throw new NotFoundError(...)`)
-5. **Controller**: `src/controllers/product.controller.js` (panggil service, `sendSuccess(...)`)
-6. **Routes**: `src/routes/product.routes.js`, lalu daftarkan di `src/routes/index.js`:
-   ```js
-   apiRouter.use('/products', productRouter);
-   ```
-
-Contoh paling mudah untuk ditiru: module `user` (`user.routes.js` → `user.controller.js` → `user.service.js` → `user.repository.js`).
-
-## Konvensi penamaan
-
-| Hal | Aturan | Contoh |
+| Thing | Rule | Example |
 |---|---|---|
-| File | kebab-case + jenis layer | `user.service.js`, `refresh-token.repository.js` |
-| Fungsi | camelCase, diawali kata kerja | `findUserByEmail`, `createUser` |
-| `find*` | boleh mengembalikan `undefined` | `findUserById` |
-| `get*` | harus ada hasil, kalau tidak `throw` | `getProfile` |
-| Boolean | awalan `is/has/can` | `isPasswordMatch`, `hasAccess` |
-| Konstanta | UPPER_SNAKE_CASE | `SALT_ROUNDS`, `ROLES.ADMIN` |
-| Kolom DB | snake_case | `password_hash`, `created_at` |
+| Files | kebab-case + layer | `user.service.js`, `refresh-token.repository.js` |
+| Functions | camelCase, start with a verb | `findUserByEmail`, `createUser` |
+| `find*` | may return `undefined` | `findUserById` |
+| `get*` | returns a value or throws | `getProfile` |
+| Booleans | `is/has/can` prefix | `isPasswordMatch`, `hasAccess` |
+| Constants | UPPER_SNAKE_CASE | `SALT_ROUNDS`, `PERMISSIONS.USERS_READ` |
+| Database columns | snake_case | `password_hash`, `role_id` |
+| Permissions | `<resource>.<action>` | `users.read`, `products.create` |
 
-## Log
+## Working with Claude Code
 
-- Lokasi: `storage/logs/`
-- Rotasi: 1 file per hari, file lebih tua dari `LOG_RETENTION_DAYS` (default 14 hari) dihapus otomatis
-- `app-*.log`: semua request & info. `error-*.log`: khusus error
-- Di development, log juga tampil di terminal
+`CLAUDE.md` holds the project rules: layers, naming, permission checks, and **unit tests are required for every new function**. Claude Code reads it automatically.

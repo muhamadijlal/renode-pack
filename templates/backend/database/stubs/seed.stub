@@ -1,0 +1,12 @@
+/**
+ * Seed = initial / sample data. Runs on `npm run seed`.
+ *
+ * Tip: make seeds safe to run more than once (check before inserting),
+ * otherwise running `npm run seed` twice will fail with "duplicate key".
+ */
+export async function seed(knex) {
+  const existingRow = await knex('table_name').where({ name: 'example' }).first();
+  if (existingRow) return;
+
+  await knex('table_name').insert({ name: 'example' });
+}

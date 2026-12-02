@@ -1,44 +1,47 @@
-import { describe, expect, it, vi } from 'vitest';
-import { UnauthorizedError } from '../../../src/errors/app-error.js';
-import { createAccessToken, verifyAccessToken, createRefreshToken, hashRefreshToken, getRefreshTokenExpiryDate } from '../../../src/utils/token.js';
 import jwt from 'jsonwebtoken';
+import { describe, expect, it, vi } from 'vitest';
 import { env } from '../../../src/config/env.js';
+import { UnauthorizedError } from '../../../src/errors/app-error.js';
+import {
+  createAccessToken,
+  createRefreshToken,
+  getRefreshTokenExpiryDate,
+  hashRefreshToken,
+  verifyAccessToken,
+} from '../../../src/utils/token.js';
 
-// Data palsu yang dipakai berulang (DRY)
-const fakeUser = { id: 1, role: 'admin' };
+const fakeUser = { id: 1 };
 
 describe('createAccessToken', () => {
-  it('JWT berisi id user (sub) dan role', () => {
+  it('creates a JWT containing the user id as "sub"', () => {
     const token = createAccessToken(fakeUser);
 
-    const payload = jwt.decode(token);
-    expect(payload).toMatchObject({ sub: fakeUser.id, role: fakeUser.role });
+    expect(jwt.decode(token)).toMatchObject({ sub: fakeUser.id });
   });
 });
 
 describe('verifyAccessToken', () => {
-  it('token valid', () => {
+  it('returns the payload of a valid token', () => {
     const token = createAccessToken(fakeUser);
 
-    expect(verifyAccessToken(token)).toMatchObject({ sub: fakeUser.id, role: fakeUser.role });
+    expect(verifyAccessToken(token)).toMatchObject({ sub: fakeUser.id });
   });
 
-  it('token asal-asalan', () => {
-    // Act & Assert
-    expect(() => verifyAccessToken('ini-bukan-jwt')).toThrow(UnauthorizedError);
-    expect(() => verifyAccessToken('ini-bukan-jwt')).toThrow('Token tidak valid');
+  it('throws UnauthorizedError for a malformed token', () => {
+    expect(() => verifyAccessToken('not-a-jwt')).toThrow(UnauthorizedError);
+    expect(() => verifyAccessToken('not-a-jwt')).toThrow('Invalid token');
   });
 
-  it('token kedaluwarsa', () => {
-    // Buat token yang sudah kedaluwarsa 10 detik lalu
+  it('throws "Token has expired" for an expired token', () => {
+    // A token that expired 10 seconds ago
     const expiredToken = jwt.sign({ sub: 1 }, env.JWT_ACCESS_SECRET, { expiresIn: -10 });
 
-    expect(() => verifyAccessToken(expiredToken)).toThrow('Token sudah kedaluwarsa');
+    expect(() => verifyAccessToken(expiredToken)).toThrow('Token has expired');
   });
 });
 
 describe('createRefreshToken', () => {
-  it('dua kali panggil menghasilkan token berbeda', () => {
+  it('returns a different random hex string every time', () => {
     const firstToken = createRefreshToken();
     const secondToken = createRefreshToken();
 
@@ -48,28 +51,24 @@ describe('createRefreshToken', () => {
 });
 
 describe('hashRefreshToken', () => {
-  it('hash SHA-256 dari token', async () => {
-    // Act
-    const result = await hashRefreshToken('abc');
-
-    // Assert
-    expect(result).toEqual('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  it('returns the SHA-256 hash of the token', () => {
+    expect(hashRefreshToken('abc')).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
   });
 
-  it('token berbeda menghasilkan hash berbeda', () => {
+  it('returns different hashes for different tokens', () => {
     expect(hashRefreshToken('abc')).not.toBe(hashRefreshToken('xyz'));
   });
 });
 
 describe('getRefreshTokenExpiryDate', () => {
-  it('tanggal REFRESH_TOKEN_EXPIRES_DAYS hari dari sekarang', () => {
-    // Bekukan waktu supaya hasilnya pasti
+  it('returns a date REFRESH_TOKEN_EXPIRES_DAYS days from now', () => {
+    // Freeze time so the result is predictable
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
 
     const result = getRefreshTokenExpiryDate();
 
-    // REFRESH_TOKEN_EXPIRES_DAYS = 7 (lihat vitest.config.js)
+    // REFRESH_TOKEN_EXPIRES_DAYS = 7 (see vitest.config.js)
     expect(result).toEqual(new Date('2026-01-08T00:00:00Z'));
     vi.useRealTimers();
   });

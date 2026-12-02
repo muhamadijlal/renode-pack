@@ -1,14 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
-import { setRefreshTokenCookie, clearRefreshTokenCookie } from '../../../src/utils/cookie.js';
-import { REFRESH_TOKEN_COOKIE_NAME } from '../../../src/utils/cookie.js';
+import {
+  REFRESH_TOKEN_COOKIE_NAME,
+  clearRefreshTokenCookie,
+  setRefreshTokenCookie,
+} from '../../../src/utils/cookie.js';
 
-// Object `res` palsu: cukup punya method yang dipakai function
+// Fake `res` object: only needs the methods the functions use
 function buildFakeResponse() {
   return { cookie: vi.fn(), clearCookie: vi.fn() };
 }
 
 describe('setRefreshTokenCookie', () => {
-  it('set cookie httpOnly di path /api/auth', () => {
+  it('sets an httpOnly cookie limited to /api/auth', () => {
     const res = buildFakeResponse();
     const expiresAt = new Date('2026-01-08T00:00:00Z');
 
@@ -23,7 +26,7 @@ describe('setRefreshTokenCookie', () => {
 });
 
 describe('clearRefreshTokenCookie', () => {
-  it('hapus cookie dengan opsi yang sama', () => {
+  it('clears the cookie using the same options', () => {
     const res = buildFakeResponse();
 
     clearRefreshTokenCookie(res);

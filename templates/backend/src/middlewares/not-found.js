@@ -1,8 +1,8 @@
 /**
- * Dipanggil kalau tidak ada route yang cocok -> 404.
+ * Runs when no route matches the request -> 404.
  */
 import { NotFoundError } from '../errors/app-error.js';
 
 export function notFound(req, res, next) {
-  next(new NotFoundError(`Endpoint ${req.method} ${req.originalUrl} tidak ditemukan`));
+  next(new NotFoundError(`Endpoint ${req.method} ${req.originalUrl} not found`));
 }

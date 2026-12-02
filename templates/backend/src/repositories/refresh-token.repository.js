@@ -1,5 +1,5 @@
 /**
- * Query untuk tabel refresh_tokens.
+ * Queries for the refresh_tokens table.
  */
 import { db } from '../config/database.js';
 

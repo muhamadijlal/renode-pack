@@ -1,6 +1,5 @@
 /**
- * up   = dijalankan saat `npm run migrate`
- * down = dijalankan saat `npm run migrate:rollback` (kebalikan dari up)
+ * Each user has exactly one role. Their permissions come from that role.
  */
 export async function up(knex) {
   await knex.schema.createTable('users', (table) => {
@@ -8,8 +7,10 @@ export async function up(knex) {
     table.string('name', 100).notNullable();
     table.string('email', 150).notNullable().unique();
     table.string('password_hash').notNullable();
-    table.string('role', 20).notNullable().defaultTo('user');
-    table.timestamps(true, true); // created_at & updated_at
+    // RESTRICT: a role cannot be deleted while users still have it
+    table.integer('role_id').notNullable().references('id').inTable('roles').onDelete('RESTRICT');
+    table.timestamps(true, true);
+    table.index('role_id');
   });
 }
 

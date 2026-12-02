@@ -1,15 +1,15 @@
 /**
- * Pengaturan cookie untuk refresh token (dipakai di auth controller).
+ * Cookie settings for the refresh token (used by the auth controller).
  */
 import { env } from '../config/env.js';
 
 export const REFRESH_TOKEN_COOKIE_NAME = 'refresh_token';
 
 const baseCookieOptions = {
-  httpOnly: true, // tidak bisa dibaca JavaScript di browser (aman dari XSS)
-  secure: env.isProduction, // production wajib HTTPS
+  httpOnly: true, // JavaScript in the browser cannot read it (protects against XSS)
+  secure: env.isProduction, // production requires HTTPS
   sameSite: 'strict',
-  path: '/api/auth', // cookie hanya dikirim ke endpoint auth
+  path: '/api/auth', // the cookie is only sent to auth endpoints
 };
 
 export function setRefreshTokenCookie(res, refreshToken, expiresAt) {

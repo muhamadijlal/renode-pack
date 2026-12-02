@@ -1,5 +1,5 @@
 /**
- * Validasi yang dipakai berulang di banyak module (DRY).
+ * Validation rules reused by many modules (DRY).
  */
 import { z } from 'zod';
 
