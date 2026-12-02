@@ -1,0 +1,23 @@
+{
+  "name": "create-starterpack",
+  "version": "1.0.0",
+  "description": "Starter template React + Node.js (Express, Knex, JWT). Bisa pilih backend, frontend, atau keduanya.",
+  "type": "module",
+  "bin": {
+    "create-starterpack": "bin/index.js"
+  },
+  "files": [
+    "bin",
+    "templates"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "keywords": [
+    "starter",
+    "template",
+    "react",
+    "express",
+    "knex"
+  ]
+}
