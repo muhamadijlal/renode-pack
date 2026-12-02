@@ -22,7 +22,6 @@ Butuh **Node.js 22.12 ke atas**. `.env` dibaca pakai `process.loadEnvFile` bawaa
 | `npm run dev` | Jalankan server, otomatis restart saat file berubah |
 | `npm start` | Jalankan server (untuk production) |
 | `npm test` | Jalankan semua unit test |
-| `npm run test:watch` | Unit test jalan ulang otomatis tiap file berubah |
 | `npm run migrate` | Jalankan semua migration yang belum jalan |
 | `npm run migrate:rollback` | Batalkan migration batch terakhir |
 | `npm run migrate:rollback:all` | Batalkan semua migration |
@@ -98,8 +97,7 @@ Di mode `development`, response error 500 punya `debug.location` yang menunjukka
 Unit test mengecek **satu function** dengan beberapa **skenario** (input → hasil yang diharapkan). Dependency seperti repository diganti versi palsu (*mock*), jadi tidak butuh database.
 
 ```bash
-npm test             # jalankan semua test sekali
-npm run test:watch   # jalan ulang otomatis setiap file berubah
+npm test   # jalankan semua unit test
 ```
 
 ### Lokasi file

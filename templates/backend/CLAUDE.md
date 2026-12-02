@@ -44,5 +44,5 @@ Urutan: migration → validator → repository → service (+ unit test) → con
 ## Perintah
 
 - `npm run dev`: jalankan server (auto restart)
-- `npm test`, `npm run test:watch`
+- `npm test`: jalankan semua unit test
 - `npm run migrate`, `npm run migrate:rollback`, `npm run migrate:make <nama>`, `npm run seed`
