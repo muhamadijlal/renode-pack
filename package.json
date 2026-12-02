@@ -1,10 +1,10 @@
 {
-  "name": "create-starterpack",
+  "name": "renode-pack",
   "version": "1.0.0",
   "description": "Starter template React + Node.js (Express, Knex, JWT). Bisa pilih backend, frontend, atau keduanya.",
   "type": "module",
   "bin": {
-    "create-starterpack": "bin/index.js"
+    "renode-pack": "bin/index.js"
   },
   "files": [
     "bin",

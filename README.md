@@ -1,4 +1,6 @@
-# create-starterpack
+# renode-pack
+
+**Re**act + **Node** starter **pack**.
 
 Starter template **React + Node.js**. Pilih mau buat backend saja, frontend saja, atau keduanya.
 
@@ -11,15 +13,15 @@ Starter template **React + Node.js**. Pilih mau buat backend saja, frontend saja
 
 ```bash
 # Interaktif: nanti ditanya nama project & mau pilih apa
-npx create-starterpack my-app
+npx renode-pack my-app
 
 # Langsung pilih
-npx create-starterpack my-app --both       # backend + frontend
-npx create-starterpack my-app --backend    # backend saja
-npx create-starterpack my-app --frontend   # frontend saja
+npx renode-pack my-app --both       # backend + frontend
+npx renode-pack my-app --backend    # backend saja
+npx renode-pack my-app --frontend   # frontend saja
 
 # Tambahkan --install untuk langsung npm install
-npx create-starterpack my-app --both --install
+npx renode-pack my-app --both --install
 ```
 
 Hasilnya:
@@ -38,13 +40,13 @@ CLI otomatis membuat `.env` dari `.env.example` dan mengisi `JWT_ACCESS_SECRET` 
 Upload folder ini ke GitHub, lalu jalankan langsung dari repo:
 
 ```bash
-npx github:muhamadijlal/create-starterpack my-app --both
+npx github:muhamadijlal/renode-pack my-app --both
 ```
 
 Atau dari folder lokal:
 
 ```bash
-node path/ke/create-starterpack/bin/index.js my-app --both
+node path/ke/renode-pack/bin/index.js my-app --both
 ```
 
 ## Publish ke npm (opsional)
@@ -54,12 +56,12 @@ npm login
 npm publish
 ```
 
-Nama `create-starterpack` harus belum dipakai orang lain di npm. Kalau sudah dipakai, ganti `name` di `package.json` (misal `@muhamadijlal/create-starterpack`, publish dengan `npm publish --access public`).
+Nama `renode-pack` masih tersedia di npm (dicek Desember 2026). Kalau nanti sudah dipakai orang lain, ganti `name` di `package.json` (misal `@muhamadijlal/renode-pack`, publish dengan `npm publish --access public`).
 
 ## Struktur repo ini
 
 ```
-create-starterpack/
+renode-pack/
 ├── bin/index.js          # kode CLI (tanpa dependency)
 └── templates/
     ├── backend/          # template backend

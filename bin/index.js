@@ -2,10 +2,10 @@
 /**
  * CLI untuk membuat project baru dari template.
  *
- *   npx create-starterpack my-app              -> ditanya mau pilih apa
- *   npx create-starterpack my-app --backend    -> hanya backend
- *   npx create-starterpack my-app --frontend   -> hanya frontend
- *   npx create-starterpack my-app --both       -> backend + frontend
+ *   npx renode-pack my-app              -> ditanya mau pilih apa
+ *   npx renode-pack my-app --backend    -> hanya backend
+ *   npx renode-pack my-app --frontend   -> hanya frontend
+ *   npx renode-pack my-app --both       -> backend + frontend
  *   tambahkan --install untuk langsung npm install
  */
 import { spawnSync } from 'node:child_process';
